@@ -26,6 +26,10 @@ void *realloc(void *p, size_t n)
 	}
 
 	// use mremap if old and new size are both mmap-worthy
+	// wali: not on wasm. LinuxOnTab's bridge copies from a signed 32-bit
+	// address in SYS_mremap, which corrupts data once the old mapping lies
+	// above 2 GiB; malloc+memcpy+free below is correct everywhere.
+#ifndef __wasm__
 	if (g->sizeclass>=48 && n>=MMAP_THRESHOLD) {
 		assert(g->sizeclass==63);
 		size_t base = (unsigned char *)p-start;
@@ -42,6 +46,7 @@ void *realloc(void *p, size_t n)
 			return p;
 		}
 	}
+#endif
 
 	new = malloc(n);
 	if (!new) return 0;
