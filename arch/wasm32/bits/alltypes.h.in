@@ -1,5 +1,5 @@
 #define _Addr int
-#define _Int64 long
+#define _Int64 long long
 #define _Reg long
 
 /* Only supports little-endian for consistency */
