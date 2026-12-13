@@ -157,10 +157,15 @@ extern hidden volatile size_t __pthread_tsd_size;
 extern hidden void *__pthread_tsd_main[];
 extern hidden volatile int __eintr_valid_flag;
 
-hidden int __clone(int (*)(void *), void *, int, void *, ...) __attribute((
+/* The host import ignores the stack argument and runs the child on a fresh
+ * instance (initial __stack_pointer and __tls_base). __clone (thread/wasm32/
+ * clone.c) wraps it so the child first switches to the caller's stack and
+ * TLS, as a CLONE_VM|CLONE_VFORK child (posix_spawn) must. */
+hidden int __wali_clone_import(int (*)(void *), void *, int, void *, ...) __attribute((
   __import_module__("wali"),
   __import_name__("__clone")
 ));
+hidden int __clone(int (*)(void *), void *, int, void *, ...);
 hidden int __wasm_thread_spawn(void (*wasm_start_fn)(int, void*), void*) __attribute((
   __import_module__("wali"),
   __import_name__("__wasm_thread_spawn")
