@@ -168,7 +168,7 @@ _Noreturn void __pthread_exit(void *result)
 		if (self->robust_list.off)
 			__syscall_SYS_set_robust_list(0, 3*sizeof(long));
 
-    printf("== Detached Thread End: unmapself TBD\n");
+    /* wali: stack is not unmapped yet (no __unmapself); detached thread stacks leak. */
 		/* The following call unmaps the thread's stack mapping
 		 * and then exits without touching the stack. */
 		//__unmapself(self->map_base, self->map_size);
