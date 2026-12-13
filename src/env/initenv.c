@@ -40,6 +40,13 @@ static int read_envfile(char *filename) {
     /* Parse token by token */
     while (curr < end) {
       if (*curr == '\n') {
+        /* wali: the env file is one entry per line, so a value containing a
+         * newline arrives split. A following line without '=' continues the
+         * value: keep the newline. */
+        char *next = curr + 1, *q = next;
+        int has_eq = 0;
+        while (q < end && *q != '\n') { if (*q == '=') has_eq = 1; q++; }
+        if (next < end && !has_eq) { curr++; continue; } /* empty lines too */
         *curr = '\0';
         if (putenv(strdup(start))) {
           munmap(envc, size);
