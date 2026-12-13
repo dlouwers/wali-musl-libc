@@ -7,7 +7,23 @@
   case SYS_##name: return __syscall_SYS_##name(__VA_ARGS__); break; 
 
 /* Internal syscall implementation with varargs, handling parsing exact syscall ABI */
+/* wali: time_t is 64-bit here, so the 32-bit-arch *_time64 syscalls (403-423),
+ * which crates pick for target_pointer_width="32", are the base syscalls. */
+static inline long __wali_time64_nr(long n) {
+  switch (n) {
+    case 403: return SYS_clock_gettime;
+    case 406: return SYS_clock_getres;
+    case 407: return SYS_clock_nanosleep;
+    case 412: return SYS_utimensat;
+    case 413: return SYS_pselect6;
+    case 414: return SYS_ppoll;
+    case 422: return SYS_futex;
+  }
+  return n;
+}
+
 static long __syscall_vargs(long n, va_list ap) {
+  n = __wali_time64_nr(n);
   switch(n) {
 		CASE_SYSCALL (read, va_arg(ap, int),va_arg(ap, void*),va_arg(ap, unsigned int));
 		CASE_SYSCALL (write, va_arg(ap, int),va_arg(ap, void*),va_arg(ap, unsigned int));
@@ -150,7 +166,7 @@ static long __syscall_vargs(long n, va_list ap) {
 		CASE_SYSCALL (statx, va_arg(ap, int),va_arg(ap, void*),va_arg(ap, int),va_arg(ap, unsigned int),va_arg(ap, void*));
 		CASE_SYSCALL (faccessat2, va_arg(ap, int),va_arg(ap, void*),va_arg(ap, int),va_arg(ap, int));
     default: {
-      printf("Invalid syscall var call -- NR %d\n",  n);
+      fprintf(stderr, "Invalid syscall var call -- NR %ld\n",  n); /* wali: not stdout, it breaks protocols */
       return -ENOSYS;
     }
   }
@@ -159,6 +175,7 @@ static long __syscall_vargs(long n, va_list ap) {
 /* Internal syscall implementation for non-const syscall NR invocation 
 	pre-converted to `long` types */
 static long __syscall_var(long n, long a1, long a2, long a3, long a4, long a5, long a6) {
+  n = __wali_time64_nr(n);
   switch(n) {
 		CASE_SYSCALL (read, (int)a1,(void*)a2,(unsigned int)a3);
 		CASE_SYSCALL (write, (int)a1,(void*)a2,(unsigned int)a3);
@@ -301,7 +318,7 @@ static long __syscall_var(long n, long a1, long a2, long a3, long a4, long a5, l
 		CASE_SYSCALL (statx, (int)a1,(char*)a2,(int)a3,(unsigned int)a4,(void*)a5);
 		CASE_SYSCALL (faccessat2, (int)a1,(char*)a2,(int)a3,(int)a4);
     default: {
-      printf("Invalid syscall var call -- NR %d\n",  n);
+      fprintf(stderr, "Invalid syscall var call -- NR %ld\n",  n); /* wali: not stdout, it breaks protocols */
       return -ENOSYS;
     }
   }
